@@ -27,6 +27,27 @@ jobs:
 
       - name: Extract project
         run: unzip NicemoVideoAI_Android_Prototype.zip
+        
+      - name: Fix Java and Kotlin targets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("NicemoVideoAI")
+          files = list(root.rglob("app/build.gradle")) + list(root.rglob("app/build.gradle.kts"))
+
+          if not files:
+              raise SystemExit("App Gradle file not found")
+
+          for file in files:
+              code = file.read_text()
+              code = code.replace("VERSION_1_8", "VERSION_17")
+              code = code.replace("jvmTarget = '17'", "jvmTarget = '17'")
+              code = code.replace('jvmTarget = "17"', 'jvmTarget = "17"')
+              file.write_text(code)
+              print("Checked:", file)
+          PY
+          
 
       - name: Build APK
         run: gradle -p NicemoVideoAI assembleDebug
