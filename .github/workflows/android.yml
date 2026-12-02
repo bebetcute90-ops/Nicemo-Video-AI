@@ -4,7 +4,8 @@ name: Build Nicemo Video AI
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   build:
@@ -27,22 +28,21 @@ jobs:
 
       - name: Extract project
         run: unzip NicemoVideoAI_Android_Prototype.zip
-        
+
       - name: Fix Java and Kotlin targets
-       run: |
-        python3 - <<'PY'
-        from pathlib import Path
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
 
-        p = Path("NicemoVideoAI/app/build.gradle.kts")
-        code = p.read_text()
+          root = Path("NicemoVideoAI")
 
-        code = code.replace("VERSION_1_8", "VERSION_17")
-        code = code.replace('jvmTarget = "1.8"', 'jvmTarget = "17"')
-
-        p.write_text(code)
-        print("Java 17 target updated")
-        PY
-          
+          for p in root.rglob("*.gradle*"):
+              code = p.read_text()
+              code = code.replace("VERSION_1_8", "VERSION_17")
+              code = code.replace('jvmTarget = "1.8"', 'jvmTarget = "17"')
+              p.write_text(code)
+              print("Checked:", p)
+          PY
 
       - name: Build APK
         run: gradle -p NicemoVideoAI assembleDebug
@@ -51,5 +51,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Nicemo-Video-AI-APK
-          path: NicemoVideoAI/app/build/outputs/apk/debug/app-debug.apk
+          path: NicemoVideoAI/app/build/outputs/apk/debug/*.apk
           
