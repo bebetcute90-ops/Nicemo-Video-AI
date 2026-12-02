@@ -27,21 +27,59 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip NicemoVideoAI_Android_Prototype.zip
+        run: unzip -o NicemoVideoAI_Android_Prototype.zip
 
       - name: Fix Java and Kotlin targets
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
-          root = Path("NicemoVideoAI")
+          p = Path("NicemoVideoAI/app/build.gradle.kts")
 
-          for p in root.rglob("*.gradle*"):
-              code = p.read_text()
-              code = code.replace("VERSION_1_8", "VERSION_17")
-              code = code.replace('jvmTarget = "1.8"', 'jvmTarget = "17"')
-              p.write_text(code)
-              print("Checked:", p)
+          if not p.exists():
+              raise SystemExit(f"ERROR: File not found: {p}")
+
+          code = p.read_text()
+
+          compile_block = """    compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }"""
+
+          kotlin_block = """    kotlinOptions {
+                  jvmTarget = "17"
+              }"""
+
+          if re.search(r'compileOptions\s*\{.*?\}', code, re.S):
+              code = re.sub(
+                  r'compileOptions\s*\{.*?\}',
+                  compile_block,
+                  code,
+                  count=1,
+                  flags=re.S
+              )
+          else:
+              pos = code.rfind("}")
+              code = code[:pos] + "\n\n" + compile_block + "\n" + code[pos:]
+
+          if re.search(r'kotlinOptions\s*\{.*?\}', code, re.S):
+              code = re.sub(
+                  r'kotlinOptions\s*\{.*?\}',
+                  kotlin_block,
+                  code,
+                  count=1,
+                  flags=re.S
+              )
+          else:
+              pos = code.rfind("}")
+              code = code[:pos] + "\n\n" + kotlin_block + "\n" + code[pos:]
+
+          p.write_text(code)
+
+          print("SUCCESS: Java target = 17")
+          print("SUCCESS: Kotlin target = 17")
+          print(code)
           PY
 
       - name: Build APK
@@ -52,4 +90,5 @@ jobs:
         with:
           name: Nicemo-Video-AI-APK
           path: NicemoVideoAI/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
           
